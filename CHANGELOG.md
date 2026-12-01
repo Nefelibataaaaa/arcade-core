@@ -4,6 +4,25 @@ All notable changes to this package are documented in this file. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-11-30
+
+### Added
+
+- `createRandomBoard(random?)` — places the five-ship Battleship fleet on a
+  10 x 10 board, optionally reproducibly.
+- `isValidShot(board, x, y)` — reports whether a square can be fired at.
+- `updateBoard(board, x, y)` — records a hit, miss, or sinking shot on a new
+  board without mutating the input.
+- `isGameComplete(board)` — reports whether every ship is sunk.
+- `getCellState(board, x, y)` — maps a square to `unknown`, `ship`, `miss`,
+  `hit`, or `sunk` for UI rendering.
+- `toPublicBoard(board)` — removes un-sunk ships and clears the ship id on
+  hits against ships that are still afloat, before a board is sent to the
+  opponent.
+- `remainingShipCount(board)` and `assertBattleshipBoard(board)` helpers, plus
+  a battleship test suite covering placement, purity, sinking, masking, and
+  invalid data.
+
 ## [1.1.0] - 2026-11-01
 
 ### Added

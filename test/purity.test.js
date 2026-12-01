@@ -34,13 +34,23 @@ describe('package purity', () => {
 
 	it('exports the documented API', () => {
 		assert.deepEqual(Object.keys(core).sort(), [
+			'BATTLESHIP_FLEET',
+			'BATTLESHIP_SIZE',
+			'assertBattleshipBoard',
 			'canMove',
 			'createBoard',
+			'createRandomBoard',
 			'createRng',
+			'getCellState',
 			'hasMoves',
+			'isGameComplete',
+			'isValidShot',
 			'move',
 			'moveDetails',
-			'spawn'
+			'remainingShipCount',
+			'spawn',
+			'toPublicBoard',
+			'updateBoard'
 		]);
 	});
 });
