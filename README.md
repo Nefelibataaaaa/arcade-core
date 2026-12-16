@@ -1,8 +1,9 @@
 # @nefelibataaaaa/arcade-core
 
-Pure, dependency-free game logic for JavaScript: the full **2048** ruleset and
-the complete **Battleship** ruleset, including a ten-by-ten fleet, shot
-resolution, and win detection.
+Pure, dependency-free game logic for JavaScript: the full **2048** ruleset, the
+complete **Battleship** ruleset (ten-by-ten fleet, shot resolution, and win
+detection), and the **Liar's Dice** capstone ruleset (private dice, raising
+bids, challenges, elimination, and win detection).
 
 The package has no Svelte, DOM, browser, Node-only, network, timer, or database
 dependencies, so the same functions run in the API server, in the SvelteKit
@@ -282,16 +283,134 @@ ship lengths, cell bounds, overlapping ships, hit counts, shot results, and
 repeat shots. Every public board function runs it, so corrupt data fails loudly
 instead of leaking a ship or scoring a shot twice.
 
+## Liar's Dice
+
+The Liar's Dice rules were added in **1.3.0** for the Project 4 capstone. The
+API owns rooms and sockets; this package owns every rule and every state
+transition, so the browser and the real-time service cannot disagree about a
+challenge.
+
+### Variant
+
+These are the rules this package enforces:
+
+- Three or more players; every player starts with five dice.
+- Each round the dice are rolled in secret. A player sees only their own faces
+  and the number of dice everyone else holds.
+- A bid is a `quantity` and a `face`. Every bid must raise the previous one.
+- **Ones are wild** when counting a bid on faces 2-6. A bid on ones counts only
+  actual ones.
+- Raising from an ordinary face to ones needs at least half the previous
+  quantity, rounded up (`ceil(previous / 2)`).
+- Raising from ones back to an ordinary face needs at least double the
+  quantity, plus one (`previous * 2 + 1`).
+- A challenge reveals every living player's dice. The bidder loses a die when
+  the bid was false; the challenger loses a die when it was true.
+- The loser starts the next round (or the next living player starts if the
+  loser was eliminated).
+- The last player holding at least one die wins.
+
+### State
+
+A game state is plain, serialisable data:
+
+```js
+{
+  players: [
+    { id: 'user-1', email: 'one@example.com', diceCount: 5, dice: [2, 5, 1, 6, 6], alive: true }
+  ],
+  round: 1,
+  phase: 'bidding',       // 'bidding' | 'reveal' | 'finished'
+  turn: 0,                 // index into players
+  startingPlayer: 0,
+  currentBid: { quantity: 2, face: 3 }, // or null
+  bidderId: 'user-1',      // or null
+  totalDice: 15,
+  lastAction: { type: 'bid', playerId: 'user-1' },
+  lastReveal: null,
+  winnerId: null
+}
+```
+
+Every transition returns a new state and never mutates its input.
+
+### Liar's Dice API
+
+#### `rollDice(count, random?)`
+
+Returns `count` faces in `1..6` using the injected generator. Pass
+`createRng(seed)` to make a round reproducible.
+
+#### `countMatching(allDice, face)`
+
+Counts matching dice in a flat `number[]` or an array of per-player arrays.
+Ones are wild for faces 2-6; a bid on face 1 counts only ones.
+
+#### `isHigherBid(bid, previousBid)`
+
+Returns whether `bid` legally raises `previousBid`, including the ones
+half/double rules. A `null` previous bid is always legal.
+
+#### `resolveChallenge(bid, allDice)`
+
+Returns `{ bid, count, wasTrue, difference }`. `wasTrue` means the count met or
+exceeded the quantity.
+
+#### `createLiarGame(players, random?)`
+
+Starts a game for three or more `{ id, email }` players. Each player gets five
+dice and a random starting player.
+
+#### `placeBid(state, playerId, bid)`
+
+Validates the phase, turn, player, quantity, and raise, then records the bid
+and passes the turn to the next living player.
+
+#### `challengeBid(state, playerId)`
+
+Resolves the current bid, moves the game to `reveal`, records the loser, and
+removes one of their dice. The round stays in `reveal` until `nextRound` is
+called, so the UI can animate the reveal.
+
+#### `nextRound(state, random?)`
+
+Rolls a fresh round for every living player and returns the game to
+`bidding`. The previous loser starts.
+
+#### `autoAction(state)`
+
+The deterministic safe action for a turn timer: challenge an existing bid, or
+open with one one when there is no bid. The caller still applies it through
+`placeBid` or `challengeBid`.
+
+#### `toPublicState(state)`
+
+The view safe to broadcast to everyone. Players carry counts and liveness but
+never their dice. During `reveal`, `lastReveal` contains the dice because the
+round is over.
+
+#### `playerDice(state, playerId)`
+
+Returns a copy of one player's own dice, or `null` if that player is not in the
+game. The API sends this only to that player's socket.
+
+#### `totalDiceInPlay(state)`
+
+Counts the dice held by living players.
+
 ## Errors and validation
 
-All board functions validate their input:
+All game functions validate their input:
 
 - a 2048 board must be 4 rows of 4 non-negative integers;
 - a Battleship board must be a valid 10 x 10 fleet and shot list;
+- Liar's Dice needs 3+ unique players, bids with a positive integer quantity
+  and a face in `1..6`, and a turn that points at a living player;
 - a direction must be one of the four supported strings;
 - `rng` must be a function returning a number in `[0, 1)`.
 
-Invalid input throws `TypeError` or `RangeError`; valid boards are never mutated.
+Invalid input throws `TypeError` or `RangeError`; valid states are never
+mutated.
 
 ## License
 

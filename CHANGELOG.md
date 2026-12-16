@@ -4,6 +4,19 @@ All notable changes to this package are documented in this file. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this
 project follows [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-12
+
+### Added
+
+- Liar's Dice rules for the Project 4 capstone: `rollDice`,
+  `countMatching`, `isHigherBid`, and `resolveChallenge`, plus the pure state
+  machine `createLiarGame`, `placeBid`, `challengeBid`, `nextRound`,
+  `autoAction`, `toPublicState`, `playerDice`, and `totalDiceInPlay`.
+- Wild ones, ones bidding with the half/double raise rules, private dice,
+  elimination, per-round rerolls, and a deterministic timeout action.
+- A Liar's Dice test suite covering bid ordering, challenge resolution,
+  elimination, purity, and public/private views.
+
 ## [1.2.0] - 2026-11-30
 
 ### Added

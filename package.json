@@ -1,7 +1,7 @@
 {
   "name": "@nefelibataaaaa/arcade-core",
-  "version": "1.2.0",
-  "description": "Dependency-free, pure game logic for 2048 and Battleship: movement, spawning, fleet placement, shots, and win checks.",
+  "version": "1.3.0",
+  "description": "Dependency-free, pure game logic for 2048, Battleship, and Liar's Dice: movement, spawning, fleet placement, shots, bids, challenges, and win checks.",
   "type": "module",
   "main": "./src/index.js",
   "exports": {
@@ -20,6 +20,7 @@
   "keywords": [
     "2048",
     "battleship",
+    "liars-dice",
     "game-logic",
     "pure-functions",
     "board-game",
